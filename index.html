@@ -1,0 +1,375 @@
+<!--
+  Author: Sherif Fathey
+  File: index.html
+  Description: Main HTML entry document for the VirtuLayer web application. Defines the full-bleed canvas workspace, top navigation header with author branding, floating map uploader, interactive shape drawing controls, D-Pad position nudge controller, table search bar, and shape management table.
+-->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VirtuLayer</title>
+  
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-CLW619EXY8"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-CLW619EXY8');
+  </script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <script src="js/js-yaml.min.js"></script>
+  <script src="js/shapeModel.js"></script>
+  <script src="js/mapLoader.js"></script>
+  <script src="js/canvas.js"></script>
+  <script src="js/yamlIO.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <div class="app-container full-screen-mode">
+    <!-- Header Navbar -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="url(#paint0_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 17L12 22L22 17" stroke="url(#paint1_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 12L12 17L22 12" stroke="url(#paint2_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="paint0_linear" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffffff"/>
+                <stop offset="1" stop-color="#c8d3e0"/>
+              </linearGradient>
+              <linearGradient id="paint1_linear" x1="2" y1="17" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2f3e56"/>
+                <stop offset="1" stop-color="#1b2a41"/>
+              </linearGradient>
+              <linearGradient id="paint2_linear" x1="2" y1="12" x2="22" y2="17" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffffff"/>
+                <stop offset="1" stop-color="#111a2e"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>VirtuLayer</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle-btn" class="btn btn-secondary" title="Toggle Theme (Light / Dark)">
+          <svg id="theme-sun-icon" class="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="theme-moon-icon" class="theme-icon hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <span id="theme-btn-text">Light</span>
+        </button>
+
+        <!-- Undo / Redo Global Controls -->
+        <div class="btn-group">
+          <button id="undo-btn" class="btn btn-secondary" title="Undo Action (Ctrl+Z)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></svg>
+            Undo
+          </button>
+          <button id="redo-btn" class="btn btn-secondary" title="Redo Action (Ctrl+Y)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"/></svg>
+            Redo
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Section -->
+    <main class="full-map-workspace">
+      <!-- Background Canvas Container -->
+      <div class="full-canvas-wrapper">
+        <canvas id="map-canvas"></canvas>
+
+        <!-- Floating Top-Left Bar -->
+        <div class="floating-top-bar glass-panel">
+          <div class="file-uploader-inline">
+            <div class="file-input-wrapper">
+              <span class="file-label">Map YAML</span>
+              <input type="file" id="map-yaml-input" accept=".yaml,.yml">
+            </div>
+            <div class="file-input-wrapper">
+              <span class="file-label">Map PGM</span>
+              <input type="file" id="map-pgm-input" accept=".pgm">
+            </div>
+            <button id="load-map-btn" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              Load Map
+            </button>
+          </div>
+          <div id="canvas-status" class="status-pill status-idle">Waiting for Map...</div>
+        </div>
+
+        <!-- Floating Active Drawing Badge -->
+        <div id="drawing-indicator" class="drawing-indicator hidden">
+          <span class="pulse-dot"></span>
+          <span id="drawing-mode-text">Click map to add points</span>
+        </div>
+
+        <!-- Floating Bottom-Left Overlay -->
+        <div class="floating-bottom-bar glass-panel">
+          <button id="reset-view-btn" class="btn btn-dark btn-sm" title="Reset View (Reset Zoom & Pan)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset View
+          </button>
+          <span class="gesture-hint">Scroll: Zoom | Drag: Pan</span>
+          <span class="author-divider">|</span>
+          <a href="https://github.com/SherifFathey" target="_blank" rel="noopener noreferrer" class="author-name-tag author-link" title="Open nav2-virtual-layer GitHub Repository">Sherif Fathey</a>
+        </div>
+      </div>
+
+      <!-- Floating Right Sidebar Panel -->
+      <aside class="floating-sidebar-panel glass-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            <h2>Shape Manager</h2>
+          </div>
+          <div class="shapes-count-badge">
+            <span id="shapes-count">0</span> Shapes
+          </div>
+        </div>
+
+        <div class="yaml-transfer-bar">
+          <div class="file-input-wrapper flex-1">
+            <span class="file-label">Import YAML</span>
+            <input type="file" id="shapes-yaml-input" accept=".yaml,.yml">
+          </div>
+          <button id="export-shapes-btn" class="btn btn-accent" title="Save or Download Shapes as YAML">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Download 
+          </button>
+        </div>
+
+        <!-- Form Component: Configure Shape -->
+        <form id="shape-form" class="editor-form" novalidate>
+          <div class="form-title">
+            <span id="form-header-text">Configure Shape</span>
+          </div>
+
+          <!-- Drawing Actions -->
+          <div class="drawing-tools-card">
+            <span class="fieldset-tag">Select Shape Tool</span>
+            <div class="form-grid-3">
+              <button id="draw-circle-btn" type="button" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                Circle
+              </button>
+              <button id="draw-polygon-btn" type="button" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polygon points="2 17 12 22 22 17 2 17"/><polygon points="2 12 12 17 22 12 2 12"/></svg>
+                Polygon
+              </button>
+              <button id="draw-line-btn" type="button" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/><path d="M5 5h.01M19 19h.01"/></svg>
+                Line
+              </button>
+            </div>
+            <div class="margin-top-xs">
+              <button id="cancel-draw-btn" type="button" class="btn btn-dark full-width">Cancel Drawing</button>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label for="form-id">Shape ID</label>
+              <input id="form-id" type="number" min="0" class="custom-input" placeholder="Auto">
+            </div>
+
+            <div class="input-group">
+              <label for="form-cost">Cost (1-254)</label>
+              <input id="form-cost" type="number" min="1" max="254" value="254" required class="custom-input">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="form-duration">Duration (seconds, blank = ∞)</label>
+            <input id="form-duration" type="number" min="0" step="any" placeholder="Permanent" class="custom-input">
+          </div>
+
+          <div class="type-fieldset">
+            <span id="geometry-title" class="fieldset-tag">Select a Shape Tool</span>
+            <div class="input-group">
+              <label for="form-points">Geometry Parameters</label>
+              <input id="form-points" type="text" placeholder='{"cx":2.0,"cy":1.0,"radius":1.0}' class="custom-input font-mono">
+            </div>
+
+            <!-- Position Nudge Controller (Move Up / Down / Left / Right) -->
+            <div id="position-nudge-box" class="nudge-control-box margin-top-xs hidden">
+              <div class="nudge-header">
+                <span class="nudge-title">Move Position (D-Pad)</span>
+                <div class="nudge-step-input">
+                  <label for="nudge-step">Step (m):</label>
+                  <input id="nudge-step" type="number" step="0.05" min="0.01" value="0.1" class="custom-input nudge-step-field font-mono">
+                </div>
+              </div>
+              <div class="nudge-dpad">
+                <button id="nudge-up-btn" type="button" class="btn btn-secondary nudge-btn" title="Move Up (+Y)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <div class="nudge-horizontal">
+                  <button id="nudge-left-btn" type="button" class="btn btn-secondary nudge-btn" title="Move Left (-X)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <button id="nudge-right-btn" type="button" class="btn btn-secondary nudge-btn" title="Move Right (+X)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+                <button id="nudge-down-btn" type="button" class="btn btn-secondary nudge-btn" title="Move Down (-Y)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="margin-top-xs">
+              <div id="thickness-input-group" class="input-group highlight-target hidden">
+                <label for="form-thickness">Thickness (Line only, m)</label>
+                <input id="form-thickness" type="number" step="any" value="0.1" class="custom-input">
+              </div>
+              <div id="filled-input-group" class="input-group checkbox-wrapper highlight-target hidden">
+                <label class="custom-checkbox">
+                  <input id="form-filled" type="checkbox" checked>
+                  <span>Filled Polygon</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-submit-group">
+            <button id="submit-shape-btn" type="submit" class="btn btn-green full-width">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="submit-btn-text">Save Shape</span>
+            </button>
+            <button id="cancel-edit-btn" type="button" class="btn btn-dark full-width margin-top-xs hidden">Cancel Edit</button>
+          </div>
+        </form>
+
+        <!-- Shape Table -->
+        <div class="shapes-list-container">
+          <div class="table-toolbar">
+            <div class="table-title">
+              <span>Shapes Table</span>
+              <span id="isolated-badge" class="tag tag-info hidden"></span>
+            </div>
+            <button id="show-all-shapes-btn" type="button" class="btn btn-secondary btn-sm" title="Toggle Show/Hide All Shapes on Map">
+              <svg id="hide-all-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <svg id="show-all-icon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="show-all-text">Hide All</span>
+            </button>
+          </div>
+          <div class="table-search-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="shapes-search-input" type="text" class="custom-input search-input" placeholder="Search by Shape ID or type...">
+          </div>
+          <table id="shapes-table" class="modern-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Cost</th>
+                <th>Duration</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Centered Popup Modal for Shape Type Selection & Edit -->
+  <div id="shape-modal" class="modal-overlay hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div class="modal-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <h2 id="modal-heading">Select Shape Type</h2>
+        </div>
+        <button id="modal-close-btn" class="modal-close-x" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p id="modal-subtitle" class="modal-subtitle">Select shape type to configure parameters and start drawing on map:</p>
+        
+        <div class="modal-type-grid">
+          <div class="shape-type-card active" data-type="circle">
+            <div class="type-icon type-icon-purple">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            </div>
+            <div class="type-info">
+              <h3>Circle Shape</h3>
+              <p>Click center point & radius edge on map</p>
+            </div>
+          </div>
+
+          <div class="shape-type-card" data-type="polygon">
+            <div class="type-icon type-icon-orange">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polygon points="2 17 12 22 22 17 2 17"/></svg>
+            </div>
+            <div class="type-info">
+              <h3>Polygon Shape</h3>
+              <p>Click vertices with dashed orange closing loop</p>
+            </div>
+          </div>
+
+          <div class="shape-type-card" data-type="line">
+            <div class="type-icon type-icon-cyan">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/><path d="M5 5h.01M19 19h.01"/></svg>
+            </div>
+            <div class="type-info">
+              <h3>Line Shape</h3>
+              <p>Click 2-point segment path start and end</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-cancel-btn" type="button" class="btn btn-dark">Cancel</button>
+        <button id="modal-confirm-btn" type="button" class="btn btn-gradient">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="modal-confirm-text">Start Drawing</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Centered Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-overlay hidden">
+    <div class="modal-card glass-panel delete-modal-card">
+      <div class="modal-header">
+        <div class="modal-title modal-title-danger">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <h2>Confirm Delete</h2>
+        </div>
+        <button id="delete-modal-close-x" class="modal-close-x" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p id="delete-modal-text" class="modal-subtitle font-medium">Are you sure you want to delete this shape from your workspace?</p>
+      </div>
+
+      <div class="modal-footer">
+        <button id="delete-modal-no-btn" type="button" class="btn btn-dark">No, Cancel</button>
+        <button id="delete-modal-yes-btn" type="button" class="btn btn-danger">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          Yes, Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
